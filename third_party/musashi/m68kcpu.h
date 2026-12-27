@@ -1053,6 +1053,9 @@ extern uint pmmu_translate_addr(uint addr_in);
 /* Handles all immediate reads, does address error check, function code setting,
  * and prefetching if they are enabled in m68kconf.h
  */
+#ifdef TZ_FAST_FETCH
+extern const unsigned char *tz_fetch_base; extern unsigned tz_fetch_size;   /* the running CPU's program ROM: fetches without the memory map */
+#endif
 static inline uint m68ki_read_imm_16(void)
 {
 	m68ki_set_fc(FLAG_S | FUNCTION_CODE_USER_PROGRAM); /* auto-disable (see m68kcpu.h) */
@@ -1080,6 +1083,9 @@ static inline uint m68ki_read_imm_16(void)
 	return result;
 }
 #else
+#ifdef TZ_FAST_FETCH
+	{ uint pc = REG_PC & 0xffffff; if (pc < tz_fetch_size) { const unsigned char *q = tz_fetch_base + pc; REG_PC += 2; return (uint)q[0] << 8 | q[1]; } }
+#endif
 	REG_PC += 2;
 	return m68k_read_immediate_16(ADDRESS_68K(REG_PC-2));
 #endif /* M68K_EMULATE_PREFETCH */
@@ -1125,6 +1131,9 @@ static inline uint m68ki_read_imm_32(void)
 #else
 	m68ki_set_fc(FLAG_S | FUNCTION_CODE_USER_PROGRAM); /* auto-disable (see m68kcpu.h) */
 	m68ki_check_address_error(REG_PC, MODE_READ, FLAG_S | FUNCTION_CODE_USER_PROGRAM); /* auto-disable (see m68kcpu.h) */
+#ifdef TZ_FAST_FETCH
+	{ uint pc = REG_PC & 0xffffff; if (pc + 2 < tz_fetch_size) { const unsigned char *q = tz_fetch_base + pc; REG_PC += 4; return (uint)q[0] << 24 | (uint)q[1] << 16 | (uint)q[2] << 8 | q[3]; } }
+#endif
 	REG_PC += 4;
 	return m68k_read_immediate_32(ADDRESS_68K(REG_PC-4));
 #endif /* M68K_EMULATE_PREFETCH */

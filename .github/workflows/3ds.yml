@@ -1,0 +1,72 @@
+# Builds Space Gun for New 3DS with the 68000 interpreter (INTERP=1): no ROM is used and none of the game's code is in the output.
+# A push checks that it still builds; a tag named v* also publishes SpaceGun.3dsx and SpaceGun.cia. Players supply their own MAME set.
+name: 3DS
+
+on:
+  push:
+    branches: [main, release]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:20260610
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tool versions
+        run: |
+          "$DEVKITARM/bin/arm-none-eabi-gcc" --version | head -1
+          dkp-pacman -Q libctru citro3d 3dstools picasso || true
+      - name: Build
+        run: INTERP=1 JOBS="$(nproc)" n3ds/build.sh spacegun
+      # 0.19.0 needs a newer glibc than this image has
+      - name: makerom
+        env:
+          URL: https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip
+          SHA256: dd596854718c195c6e3229286be485b122921715555af8ae5cf8e9a465d9f970
+        run: |
+          curl -fsSL --retry 3 -o /tmp/makerom.zip "$URL"
+          echo "$SHA256  /tmp/makerom.zip" | sha256sum -c
+          unzip -o /tmp/makerom.zip -d /tmp/makerom
+          chmod +x /tmp/makerom/makerom
+      - name: Build the CIA
+        run: MAKEROM=/tmp/makerom/makerom cia/build.sh spacegun
+      - name: Name and checksum
+        run: |
+          cp n3ds/out/spacegun-interp.3dsx SpaceGun.3dsx; mv spacegun.cia SpaceGun.cia
+          for f in SpaceGun.3dsx SpaceGun.cia; do sha256sum "$f" | tee "$f.sha256"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spacegun
+          path: |
+            SpaceGun.3dsx
+            SpaceGun.3dsx.sha256
+            SpaceGun.cia
+            SpaceGun.cia.sha256
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: spacegun
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -c SpaceGun.3dsx.sha256 SpaceGun.cia.sha256
+          gh release create "$TAG" SpaceGun.3dsx SpaceGun.3dsx.sha256 SpaceGun.cia SpaceGun.cia.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --prerelease --title "Space Gun for New 3DS $TAG" --notes-file RELEASE.md

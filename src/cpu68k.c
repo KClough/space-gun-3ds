@@ -18,12 +18,18 @@ int  tz_irq_level(int cpu);
 extern int m68ki_initial_cycles;
 
 static int running = -1, loaded = -1;
+#ifdef TZ_FAST_FETCH
+const unsigned char *tz_fetch_base; unsigned tz_fetch_size;
+#endif
 static void ctx_switch(int cpu)
 {
     if (loaded == cpu) return;
     if (loaded >= 0) m68k_get_context(g_tz->m68k_ctx[loaded]);
     m68k_set_context(g_tz->m68k_ctx[cpu]);
     loaded = cpu;
+#ifdef TZ_FAST_FETCH
+    if (g_tz->rom) { tz_fetch_base = cpu ? g_tz->rom->sub : g_tz->rom->main; tz_fetch_size = (cpu ? g_tz->rom->sub_size : g_tz->rom->main_size) & ~1u; } else tz_fetch_size = 0;
+#endif
 }
 #define CUR (running < 0 ? loaded : running)
 unsigned int m68k_read_memory_8(unsigned int a)  { return tz_m68k_read8(CUR, a); }
@@ -101,7 +107,15 @@ static int execute(int cpu, int num_cycles)
 {
 #ifndef TZ_RECOMP
     (void)cpu;
+#ifdef TZ_IDLE_SKIP
+    if (RESET_CYCLES) { int rc = RESET_CYCLES; RESET_CYCLES = 0; num_cycles -= rc; if (num_cycles <= 0) return rc; }
+    int left = num_cycles;
+    if (!CPU_STOPPED && CPU_INT_LEVEL <= FLAG_INT_MASK) left = tz_idle_skip(cpu, num_cycles);
+    if (left <= 0) return num_cycles;
+    return (num_cycles - left) + m68k_execute(left);
+#else
     return m68k_execute(num_cycles);
+#endif
 #else
     if (!tz_recomp_enabled || tz_rc_game != g_tz->game) return m68k_execute(num_cycles);
     int (*const *tab)(void) = cpu ? tz_rc_sub_chunks : tz_rc_main_chunks;

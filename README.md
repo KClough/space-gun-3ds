@@ -5,10 +5,16 @@ started as a copy of the Taito Z port (Chase H.Q., Night Striker, S.C.I.; the no
 the Space Gun board to it. Both 68000s are translated to C ahead of time; the picture is drawn by the 3DS GPU;
 sound (YM2610 through ymfm) is mixed on the second core. New 3DS only.
 
-**Holds no game data.** You need your own MAME set `spacegun.zip`. Everything built from it (`build/gen/`,
-`n3ds/out/`, every `.3dsx`) holds the game's code: keep it to yourself. See `NOTICE.md`.
+**Holds no game code.** You need your own MAME set `spacegun.zip`. The translated build (`build/gen/`, and every
+`.3dsx` built with it) holds the game's code: keep it to yourself. See `NOTICE.md`.
 
-**Work in progress.** It runs on my New 3DS, but no game has been played from start to finish there.
+**Download:** the [Releases page](https://github.com/KClough/space-gun-3ds/releases) has `SpaceGun.cia` (HOME menu,
+install with FBI) and `SpaceGun.3dsx` (Homebrew Launcher). GitHub builds both with `INTERP=1`: the 68000s run in the
+Musashi interpreter instead of translated code, so the files hold none of the game's code and work with your own
+`spacegun.zip` at `/3ds/spacegun/spacegun.zip`.
+
+**Work in progress.** It runs on my New 3DS, but no game has been played from start to finish there. The
+interpreter build: UPDATE AFTER THE CONSOLE TEST.
 
 ## What you need
 
@@ -64,6 +70,18 @@ On the SD card: `/3ds/spacegun.3dsx` and `/3ds/spacegun/spacegun.zip`. The game'
   the GPU's sampling of zoomed sprites.
 - Speed in Azahar at 160 % CPU clock (the console yardstick): 167-207 % in 2D, 157-205 % in 3D; the game 6-8 ms,
   the picture 2-3 ms a frame, sound 4.5-7 ms on core 2. Filled area 1-3 screens a picture on average.
+- The interpreter build (`INTERP=1`, 2026-12-25): same RAM hashes as the translated code every 300 frames;
+  127-155 % in 3D in Azahar at 160 %.
+
+## Building the download yourself
+
+```
+INTERP=1 n3ds/build.sh spacegun   # -> n3ds/out/spacegun-interp.3dsx: no ROM needed, no game code inside
+CHECK=1 ...                       # null and misaligned accesses trap (Azahar allows both, the console does not)
+cia/build.sh spacegun             # n3ds/out/spacegun-interp.elf -> spacegun.cia (needs makerom)
+```
+
+`.github/workflows/3ds.yml` builds both on every push and publishes them for a `v*` tag.
 
 ---
 

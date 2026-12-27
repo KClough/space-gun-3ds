@@ -12,3 +12,5 @@ cfg/
 *.smdh
 __pycache__/
 .DS_Store
+*.cia
+!cia/*/icon.smdh
