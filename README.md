@@ -14,7 +14,7 @@ Musashi interpreter instead of translated code, so the files hold none of the ga
 `spacegun.zip` at `/3ds/spacegun/spacegun.zip`.
 
 **Work in progress.** It runs on my New 3DS, but no game has been played from start to finish there. The
-interpreter build: UPDATE AFTER THE CONSOLE TEST.
+interpreter build (the download) runs great on my New 3DS too.
 
 ## What you need
 

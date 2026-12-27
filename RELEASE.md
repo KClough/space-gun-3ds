@@ -11,4 +11,4 @@ Both need your own MAME ROM set as `/3ds/spacegun/spacegun.zip`.
 
 Controls: drag on the touch screen to aim (holding the stylus fires), or the C-Stick / Circle Pad; A fires, L/R/ZL/ZR/B bomb, START coin then start, START + SELECT quits, D-pad up/down 3D depth. More in the [README](https://github.com/KClough/space-gun-3ds#readme).
 
-What has been tested: UPDATE AFTER THE CONSOLE TEST. The game has not been played from start to finish.
+What has been tested: this release's SpaceGun.cia, on my New 3DS, where it runs great. The game has not been played from start to finish.
